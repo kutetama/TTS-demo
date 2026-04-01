@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TTS Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        const normalizedPath = window.location.pathname.replace(/\/+$/, "");
+        const basePath = normalizedPath === "" ? "" : normalizedPath;
+        window.APP_BASE_PATH = basePath;
+
+        const style = document.createElement("link");
+        style.rel = "stylesheet";
+        style.href = `${basePath}/static/styles.css?v={{ asset_version }}`;
+        document.head.appendChild(style);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-backdrop">
+          <div class="hero-stage">
+            <div class="orb orb-a"></div>
+            <div class="orb orb-b"></div>
+            <div class="hero-wave"></div>
+            <div class="hero-copy">
+              <h1>마음AI TTS Demo</h1>
+              <p class="lede">세 가지 음성 생성 경로를 분리해 둔 외부 테스트 화면입니다. 스타일 설계, 지정 화자 비교 합성, 레퍼런스 기반 클론을 각각 다른 흐름으로 빠르게 검증할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-grid">
+        <section class="control-panel">
+          <div class="mode-tabs" role="tablist" aria-label="Qwen3-TTS modes">
+            <button class="mode-tab active" type="button" data-mode="voice_design">VoiceDesign</button>
+            <button class="mode-tab" type="button" data-mode="base">VoiceClone</button>
+            <button class="mode-tab" type="button" data-mode="custom_voice">CustomVoice</button>
+          </div>
+
+          <article class="mode-panel active" data-panel="voice_design">
+            <div class="mode-intro">
+              <p class="eyebrow">VoiceDesign</p>
+              <h3>문장과 스타일 설명만으로 음성을 설계합니다.</h3>
+              <p>가장 빠르게 데모를 확인하기 좋은 모드입니다. 화자를 고르지 않고 원하는 말투, 감정, 톤을 자연어로 지정합니다.</p>
+              <div class="mode-actions">
+                <button class="ghost-button preset-button" type="button" data-preset="voice_design">예시 채우기</button>
+              </div>
+            </div>
+            <form class="tts-form" data-mode="voice_design">
+              <input type="hidden" name="mode" value="voice_design" />
+              <label>
+                <span>Language</span>
+                <select name="language">
+                  <option value="Korean" selected>Korean</option>
+                  <option value="English">English</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </label>
+              <label>
+                <span>Text</span>
+                <textarea name="text" rows="5" placeholder="안녕하세요. 마음AI TTS VoiceDesign 모드를 점검하고 있습니다."></textarea>
+              </label>
+              <label>
+                <span>Style Prompt</span>
+                <textarea name="prompt" rows="3" placeholder="차분하고 또렷한 여성 음성, 설명형 톤, 너무 빠르지 않게 읽어주세요."></textarea>
+              </label>
+              <div class="range-grid">
+                <label>
+                  <span>Temperature</span>
+                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                </label>
+                <label>
+                  <span>Top P</span>
+                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                </label>
+                <label>
+                  <span>Top K</span>
+                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Max Tokens</span>
+                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                </label>
+              </div>
+              <button class="submit-button" type="submit">Generate with VoiceDesign</button>
+            </form>
+          </article>
+
+          <article class="mode-panel" data-panel="base">
+            <div class="mode-intro">
+              <p class="eyebrow">VoiceClone</p>
+              <h3>레퍼런스 음성으로 빠른 보이스 클론을 수행합니다.</h3>
+              <p>짧은 음성 파일과 그 실제 스크립트를 같이 넣어야 합니다. 입력 정보가 가장 많지만 원하는 목소리를 가장 직접적으로 반영합니다.</p>
+              <div class="mode-actions">
+                <button class="ghost-button preset-button" type="button" data-preset="base">예시 채우기</button>
+              </div>
+            </div>
+            <form class="tts-form" data-mode="base">
+              <input type="hidden" name="mode" value="base" />
+              <input type="hidden" name="ref_audio_preset" value="" />
+              <label>
+                <span>Language</span>
+                <select name="language">
+                  <option value="Korean" selected>Korean</option>
+                  <option value="English">English</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </label>
+              <label>
+                <span>Reference Audio</span>
+                <input type="file" name="ref_audio" accept="audio/*" />
+              </label>
+              <div id="voiceclone-sample-card" class="sample-audio-card hidden">
+                <div class="sample-audio-copy">
+                  <strong>예시 음성</strong>
+                  <span>김미애_광고 밝은_03.mp3</span>
+                </div>
+                <audio id="voiceclone-sample-player" controls preload="metadata" class="sample-audio-player"></audio>
+              </div>
+              <div class="field-hint">5~15초 길이의 깨끗한 단일 화자 음성을 권장합니다. 배경음이 적을수록 결과가 안정적입니다. 예시 채우기를 누르면 위 샘플 음성을 생성에 사용합니다.</div>
+              <label>
+                <span>Reference Transcript</span>
+                <textarea name="ref_text" rows="2" placeholder="업로드한 음성에 실제로 들어 있는 대사를 적어주세요."></textarea>
+              </label>
+              <label>
+                <span>Target Text</span>
+                <textarea name="text" rows="5" placeholder="복제한 목소리로 새롭게 읽을 문장을 입력하세요."></textarea>
+              </label>
+              <div class="field-hint">Reference Transcript는 원음 대사와 정확히 맞춰 적고, Target Text는 새롭게 읽힐 문장으로 넣어주세요.</div>
+              <div class="range-grid">
+                <label>
+                  <span>Temperature</span>
+                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                </label>
+                <label>
+                  <span>Top P</span>
+                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                </label>
+                <label>
+                  <span>Top K</span>
+                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Max Tokens</span>
+                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                </label>
+              </div>
+              <button class="submit-button" type="submit">Generate with VoiceClone</button>
+            </form>
+          </article>
+
+          <article class="mode-panel" data-panel="custom_voice">
+            <div class="mode-intro">
+              <p class="eyebrow">CustomVoice</p>
+              <h3>지정한 speaker 하나를 선택해 안정적으로 합성합니다.</h3>
+              <p>지원되는 화자 목록에서 한 명을 골라 원하는 문장을 빠르게 생성할 수 있습니다.</p>
+              <div class="mode-actions">
+                <button class="ghost-button preset-button" type="button" data-preset="custom_voice">예시 채우기</button>
+              </div>
+            </div>
+            <form class="tts-form" data-mode="custom_voice">
+              <input type="hidden" name="mode" value="custom_voice" />
+              <label>
+                <span>Language</span>
+                <select name="language">
+                  <option value="Korean" selected>Korean</option>
+                  <option value="English">English</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </label>
+              <label>
+                <span>Speaker</span>
+                <select name="speaker">
+                  <option value="aiden">aiden</option>
+                  <option value="dylan">dylan</option>
+                  <option value="eric">eric</option>
+                  <option value="ono_anna">ono_anna</option>
+                  <option value="ryan">ryan</option>
+                  <option value="serena" selected>serena</option>
+                  <option value="sohee">sohee</option>
+                  <option value="uncle_fu">uncle_fu</option>
+                  <option value="vivian">vivian</option>
+                </select>
+              </label>
+              <div class="field-hint">현재 모델이 지원하는 화자 전체 목록입니다. 한 번에 한 명만 선택해 생성합니다.</div>
+              <label>
+                <span>Text</span>
+                <textarea name="text" rows="5" placeholder="선택한 화자로 읽을 문장을 입력하세요."></textarea>
+              </label>
+              <label>
+                <span>Optional Prompt</span>
+                <textarea name="prompt" rows="3" placeholder="명료하고 신뢰감 있는 톤으로 읽어주세요."></textarea>
+              </label>
+              <div class="range-grid">
+                <label>
+                  <span>Temperature</span>
+                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                </label>
+                <label>
+                  <span>Top P</span>
+                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                </label>
+                <label>
+                  <span>Top K</span>
+                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Max Tokens</span>
+                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                </label>
+              </div>
+              <button class="submit-button" type="submit">Generate with CustomVoice</button>
+            </form>
+          </article>
+        </section>
+
+        <section class="result-panel">
+          <div class="result-head">
+            <p class="eyebrow">Playback</p>
+            <h2>생성 결과</h2>
+          </div>
+
+          <div id="progress-card" class="progress-card hidden" aria-live="polite">
+            <div class="progress-head">
+              <strong id="progress-title">음성 생성 준비 중</strong>
+              <span id="progress-time">예상 0초</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="progress-meta" class="progress-meta">요청을 분석하고 예상 소요 시간을 계산하고 있습니다.</div>
+          </div>
+
+          <div id="status-box" class="status-box">
+            텍스트와 설정을 입력한 뒤 Generate Audio를 누르면 결과가 여기에 표시됩니다.
+          </div>
+
+          <div class="result-stack">
+            <div id="player-card" class="player-card hidden">
+              <audio id="audio-player" controls class="audio-player hidden"></audio>
+              <a id="download-link" class="download-link hidden" target="_blank" rel="noreferrer">오디오 다운로드</a>
+            </div>
+            <div id="result-meta" class="result-meta hidden"></div>
+          </div>
+          <div id="compare-grid" class="compare-grid hidden"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const script = document.createElement("script");
+      script.src = `${window.APP_BASE_PATH || ""}/static/app.js?v={{ asset_version }}`;
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

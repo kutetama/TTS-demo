@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+output/*.mp3
+output/*.wav
+vendor/Qwen3-TTS/.venv/
