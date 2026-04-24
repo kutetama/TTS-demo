@@ -45,6 +45,7 @@
             <button class="mode-tab active" type="button" data-mode="voice_design">VoiceDesign</button>
             <button class="mode-tab" type="button" data-mode="base">VoiceClone</button>
             <button class="mode-tab" type="button" data-mode="custom_voice">CustomVoice</button>
+            <button class="mode-tab" type="button" data-mode="voxcpm">VoxCPM</button>
           </div>
 
           <article class="mode-panel active" data-panel="voice_design">
@@ -54,6 +55,7 @@
               <p>가장 빠르게 데모를 확인하기 좋은 모드입니다. 화자를 고르지 않고 원하는 말투, 감정, 톤을 자연어로 지정합니다.</p>
               <div class="mode-actions">
                 <button class="ghost-button preset-button" type="button" data-preset="voice_design">예시 채우기</button>
+                <button class="ghost-button reset-button" type="button">설정 초기화</button>
               </div>
             </div>
             <form class="tts-form" data-mode="voice_design">
@@ -75,22 +77,39 @@
                 <span>Style Prompt</span>
                 <textarea name="prompt" rows="3" placeholder="차분하고 또렷한 여성 음성, 설명형 톤, 너무 빠르지 않게 읽어주세요."></textarea>
               </label>
+              <label class="toggle-field">
+                <span>장문은 VoiceClone 방식으로 일관성 강화</span>
+                <input type="checkbox" name="use_voiceclone_long_form" />
+              </label>
+              <label class="hidden">
+                <span>Reference Seed Text (선택): 장문 모드에서 먼저 만들 기준 음성용 짧은 문장입니다.</span>
+                <textarea
+                  name="voice_design_reference_text"
+                  rows="2"
+                  placeholder="비워두면 본문 앞부분에서 자동으로 기준 문장을 추출합니다."
+                ></textarea>
+              </label>
+              <div class="field-hint">장문 모드를 켜면 먼저 짧은 기준 음성을 VoiceDesign으로 만든 뒤, 그 음색을 기준으로 긴 본문을 분할 합성합니다.</div>
               <div class="range-grid">
                 <label>
                   <span>Temperature</span>
-                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                  <input type="number" name="temperature" value="0.7" step="0.1" min="0.1" max="2.0" />
                 </label>
                 <label>
                   <span>Top P</span>
-                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                  <input type="number" name="top_p" value="0.9" step="0.01" min="0.1" max="1.0" />
                 </label>
                 <label>
                   <span>Top K</span>
-                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                  <input type="number" name="top_k" value="40" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Repetition Penalty</span>
+                  <input type="number" name="repetition_penalty" value="1.05" step="0.01" min="1.0" max="2.0" />
                 </label>
                 <label>
                   <span>Max Tokens</span>
-                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                  <input type="number" name="max_new_tokens" value="3072" step="128" min="256" max="4096" />
                 </label>
               </div>
               <button class="submit-button" type="submit">Generate with VoiceDesign</button>
@@ -104,6 +123,7 @@
               <p>짧은 음성 파일과 그 실제 스크립트를 같이 넣어야 합니다. 입력 정보가 가장 많지만 원하는 목소리를 가장 직접적으로 반영합니다.</p>
               <div class="mode-actions">
                 <button class="ghost-button preset-button" type="button" data-preset="base">예시 채우기</button>
+                <button class="ghost-button reset-button" type="button">설정 초기화</button>
               </div>
             </div>
             <form class="tts-form" data-mode="base">
@@ -118,10 +138,14 @@
                   <option value="Chinese">Chinese</option>
                 </select>
               </label>
-              <label>
+              <label id="voiceclone-file-input-group">
                 <span>Reference Audio</span>
-                <input type="file" name="ref_audio" accept="audio/*" />
+                <input type="file" name="ref_audio" accept=".mp3,audio/mpeg" />
               </label>
+              <div id="voiceclone-selected-file" class="selected-file-card hidden">
+                <span class="selected-file-label">Reference Audio</span>
+                <div class="selected-file-chip">김미애_광고 밝은_03.mp3</div>
+              </div>
               <div id="voiceclone-sample-card" class="sample-audio-card hidden">
                 <div class="sample-audio-copy">
                   <strong>예시 음성</strong>
@@ -129,32 +153,36 @@
                 </div>
                 <audio id="voiceclone-sample-player" controls preload="metadata" class="sample-audio-player"></audio>
               </div>
-              <div class="field-hint">5~15초 길이의 깨끗한 단일 화자 음성을 권장합니다. 배경음이 적을수록 결과가 안정적입니다. 예시 채우기를 누르면 위 샘플 음성을 생성에 사용합니다.</div>
+              <div class="field-hint">5~15초 길이의 깨끗한 단일 화자 MP3 음성만 업로드할 수 있습니다. 배경음이 적을수록 결과가 안정적입니다. 예시 채우기를 누르면 위 샘플 음성을 생성에 사용합니다.</div>
               <label>
-                <span>Reference Transcript</span>
+                <span>Reference Transcript: 예시음성의 실제 텍스트를 입력합니다. 원음 대사와 정확히 맞춰 적어 주세요.</span>
                 <textarea name="ref_text" rows="2" placeholder="업로드한 음성에 실제로 들어 있는 대사를 적어주세요."></textarea>
               </label>
               <label>
-                <span>Target Text</span>
+                <span>Target Text: 보이스 클론으로 만들고 싶은 텍스트를 입력합니다.</span>
                 <textarea name="text" rows="5" placeholder="복제한 목소리로 새롭게 읽을 문장을 입력하세요."></textarea>
               </label>
               <div class="field-hint">Reference Transcript는 원음 대사와 정확히 맞춰 적고, Target Text는 새롭게 읽힐 문장으로 넣어주세요.</div>
               <div class="range-grid">
                 <label>
                   <span>Temperature</span>
-                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                  <input type="number" name="temperature" value="0.7" step="0.1" min="0.1" max="2.0" />
                 </label>
                 <label>
                   <span>Top P</span>
-                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                  <input type="number" name="top_p" value="0.9" step="0.01" min="0.1" max="1.0" />
                 </label>
                 <label>
                   <span>Top K</span>
-                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                  <input type="number" name="top_k" value="40" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Repetition Penalty</span>
+                  <input type="number" name="repetition_penalty" value="1.05" step="0.01" min="1.0" max="2.0" />
                 </label>
                 <label>
                   <span>Max Tokens</span>
-                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                  <input type="number" name="max_new_tokens" value="3072" step="128" min="256" max="4096" />
                 </label>
               </div>
               <button class="submit-button" type="submit">Generate with VoiceClone</button>
@@ -168,6 +196,7 @@
               <p>지원되는 화자 목록에서 한 명을 골라 원하는 문장을 빠르게 생성할 수 있습니다.</p>
               <div class="mode-actions">
                 <button class="ghost-button preset-button" type="button" data-preset="custom_voice">예시 채우기</button>
+                <button class="ghost-button reset-button" type="button">설정 초기화</button>
               </div>
             </div>
             <form class="tts-form" data-mode="custom_voice">
@@ -184,15 +213,15 @@
               <label>
                 <span>Speaker</span>
                 <select name="speaker">
-                  <option value="aiden">aiden</option>
-                  <option value="dylan">dylan</option>
-                  <option value="eric">eric</option>
-                  <option value="ono_anna">ono_anna</option>
-                  <option value="ryan">ryan</option>
-                  <option value="serena" selected>serena</option>
-                  <option value="sohee">sohee</option>
-                  <option value="uncle_fu">uncle_fu</option>
-                  <option value="vivian">vivian</option>
+                  <option value="aiden">에이든</option>
+                  <option value="dylan">딜런</option>
+                  <option value="eric">에릭</option>
+                  <option value="ono_anna">오노 안나</option>
+                  <option value="ryan">라이언</option>
+                  <option value="serena" selected>세레나</option>
+                  <option value="sohee">소희</option>
+                  <option value="uncle_fu">푸 아저씨</option>
+                  <option value="vivian">비비안</option>
                 </select>
               </label>
               <div class="field-hint">현재 모델이 지원하는 화자 전체 목록입니다. 한 번에 한 명만 선택해 생성합니다.</div>
@@ -207,22 +236,82 @@
               <div class="range-grid">
                 <label>
                   <span>Temperature</span>
-                  <input type="number" name="temperature" value="0.8" step="0.1" min="0.1" max="2.0" />
+                  <input type="number" name="temperature" value="0.7" step="0.1" min="0.1" max="2.0" />
                 </label>
                 <label>
                   <span>Top P</span>
-                  <input type="number" name="top_p" value="0.95" step="0.01" min="0.1" max="1.0" />
+                  <input type="number" name="top_p" value="0.9" step="0.01" min="0.1" max="1.0" />
                 </label>
                 <label>
                   <span>Top K</span>
-                  <input type="number" name="top_k" value="50" step="1" min="1" max="200" />
+                  <input type="number" name="top_k" value="40" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Repetition Penalty</span>
+                  <input type="number" name="repetition_penalty" value="1.05" step="0.01" min="1.0" max="2.0" />
                 </label>
                 <label>
                   <span>Max Tokens</span>
-                  <input type="number" name="max_new_tokens" value="1024" step="128" min="256" max="4096" />
+                  <input type="number" name="max_new_tokens" value="3072" step="128" min="256" max="4096" />
                 </label>
               </div>
               <button class="submit-button" type="submit">Generate with CustomVoice</button>
+            </form>
+          </article>
+
+          <article class="mode-panel" data-panel="voxcpm">
+            <div class="mode-intro">
+              <p class="eyebrow">VoxCPM</p>
+              <h3>Tokenizer-free TTS로 자연스러운 음성을 생성합니다.</h3>
+              <p>OpenBMB VoxCPM2 기반 경로입니다. 짧은 안내문, 데모 음성, 자연스러운 기본 합성 테스트에 적합합니다.</p>
+              <div class="mode-actions">
+                <button class="ghost-button preset-button" type="button" data-preset="voxcpm">예시 채우기</button>
+                <button class="ghost-button reset-button" type="button">설정 초기화</button>
+              </div>
+            </div>
+            <form class="tts-form" data-mode="voxcpm">
+              <input type="hidden" name="mode" value="voxcpm" />
+              <label>
+                <span>Language</span>
+                <select name="language">
+                  <option value="Korean" selected>Korean</option>
+                  <option value="English">English</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </label>
+              <label>
+                <span>Text</span>
+                <textarea name="text" rows="5" placeholder="안녕하세요. VoxCPM 경로를 점검하고 있습니다."></textarea>
+              </label>
+              <label>
+                <span>Optional Prompt</span>
+                <textarea name="prompt" rows="3" placeholder="현재 버전에서는 참고용으로만 입력됩니다."></textarea>
+              </label>
+              <div class="field-hint">VoxCPM2는 tokenizer-free TTS입니다. 현재 통합은 기본 텍스트 합성을 우선 지원합니다.</div>
+              <div class="range-grid">
+                <label>
+                  <span>CFG / Temperature</span>
+                  <input type="number" name="temperature" value="2.0" step="0.1" min="0.1" max="4.0" />
+                </label>
+                <label>
+                  <span>Top P</span>
+                  <input type="number" name="top_p" value="0.9" step="0.01" min="0.1" max="1.0" />
+                </label>
+                <label>
+                  <span>Top K (timestep hint)</span>
+                  <input type="number" name="top_k" value="40" step="1" min="1" max="200" />
+                </label>
+                <label>
+                  <span>Repetition Penalty</span>
+                  <input type="number" name="repetition_penalty" value="1.05" step="0.01" min="1.0" max="2.0" />
+                </label>
+                <label>
+                  <span>Max Tokens</span>
+                  <input type="number" name="max_new_tokens" value="3072" step="128" min="256" max="4096" />
+                </label>
+              </div>
+              <button class="submit-button" type="submit">Generate with VoxCPM</button>
             </form>
           </article>
         </section>

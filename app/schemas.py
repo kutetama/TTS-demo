@@ -25,6 +25,9 @@ class GenerateResponse(BaseModel):
     mode: str
     prompt: str = Field(default="")
     speaker: str | None = None
+    pipeline: str | None = None
+    segment_count: int | None = None
+    reference_text: str | None = None
     sample_rate: int
     output_path: str
     audio_url: str

@@ -13,12 +13,18 @@ from app.config import (
     APP_TITLE,
     APP_VERSION,
     ASSET_VERSION,
+    DEFAULT_MAX_NEW_TOKENS,
+    DEFAULT_REPETITION_PENALTY,
+    DEFAULT_TEMPERATURE,
+    DEFAULT_TOP_K,
+    DEFAULT_TOP_P,
     OUTPUT_DIR,
     STATIC_DIR,
     VOICECLONE_SAMPLE_AUDIO,
 )
 from app.schemas import GenerateResponse, HealthResponse
 from app.services.qwen_tts import QwenTTSService, TTSGenerationError, get_tts_service
+from app.services.voxcpm import VoxCPMGenerationError
 
 
 templates = Jinja2Templates(directory=str(STATIC_DIR))
@@ -40,6 +46,13 @@ def _normalize_base_path(path: str) -> str:
 
 
 BASE_PATH = _normalize_base_path(APP_BASE_PATH)
+
+
+def _describe_exception(exc: Exception) -> str:
+    message = str(exc).strip()
+    if message:
+        return message
+    return exc.__class__.__name__
 
 
 def _render_index(request: Request, base_path: str) -> HTMLResponse:
@@ -127,13 +140,16 @@ async def generate(
     prompt: str = Form(""),
     mode: str = Form("voice_design"),
     speaker: str = Form("Chelsie"),
-    temperature: float = Form(0.8),
-    top_p: float = Form(0.95),
-    top_k: int = Form(50),
-    max_new_tokens: int = Form(1024),
+    temperature: float = Form(DEFAULT_TEMPERATURE),
+    top_p: float = Form(DEFAULT_TOP_P),
+    top_k: int = Form(DEFAULT_TOP_K),
+    repetition_penalty: float = Form(DEFAULT_REPETITION_PENALTY),
+    max_new_tokens: int = Form(DEFAULT_MAX_NEW_TOKENS),
     ref_audio: UploadFile | None = File(default=None),
     ref_audio_preset: str = Form(""),
     ref_text: str = Form(""),
+    use_voiceclone_long_form: bool = Form(False),
+    voice_design_reference_text: str = Form(""),
 ) -> GenerateResponse:
     service = get_tts_service()
     try:
@@ -146,15 +162,18 @@ async def generate(
             temperature=temperature,
             top_p=top_p,
             top_k=top_k,
+            repetition_penalty=repetition_penalty,
             max_new_tokens=max_new_tokens,
             ref_audio=ref_audio,
             ref_audio_preset=ref_audio_preset,
             ref_text=ref_text,
+            use_voiceclone_long_form=use_voiceclone_long_form,
+            voice_design_reference_text=voice_design_reference_text,
         )
-    except TTSGenerationError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (TTSGenerationError, VoxCPMGenerationError) as exc:
+        raise HTTPException(status_code=400, detail=_describe_exception(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Generation failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Generation failed: {_describe_exception(exc)}") from exc
 
     audio_path = Path(result["output_path"])
     audio_route = "prefixed-audio" if BASE_PATH and request.url.path.startswith(f"{BASE_PATH}/") else "audio"
